@@ -1,0 +1,35 @@
+<!DOCTYPE html>
+<html lang="zh-CN"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>提示词搜索 Prompt Search</title>
+<style>
+body{margin:0;font-family:-apple-system,sans-serif;background:#f5f0e8;color:#222}
+main{max-width:720px;margin:auto;padding:16px}
+input{width:100%;box-sizing:border-box;font-size:17px;padding:12px;border-radius:12px;border:1px solid #ddd}
+.card{background:#fff;border-radius:14px;padding:14px;margin:12px 0;box-shadow:0 1px 4px #0001}
+.tag{font-size:12px;background:#efe6d8;border-radius:99px;padding:2px 8px}
+button{float:right;border:0;background:#222;color:#fff;border-radius:8px;padding:6px 12px}
+</style></head><body><main>
+<h2>开源提示词库</h2>
+<input id="q" placeholder="搜标题或提示词内容…">
+<div id="list"></div></main>
+<script>
+window.PROMPTS_DATA=[
+ {title:"海边日落回头",cat:"电影短片",author:"OLa",prompt:"Cinematic seaside sunset, woman in beige trench coat and plaid scarf walking slowly, gentle look-back smile, medium shot, photorealistic skin."},
+ {title:"渡轮甲板",cat:"电影短片",author:"OLa",prompt:"Moving ferry deck, sea breeze, long hair down, slow tracking shot, natural relaxed expression, no dialogue."},
+ {title:"云端白衣",cat:"古风",author:"OLa",prompt:"White-robed woman above clouds, translucent gauze blindfold flowing in wind, ethereal oriental music, slow orbit camera."},
+ {title:"雪山垭口",cat:"纪录片",author:"OLa",prompt:"Storm night snow pass at 4000m, mountaineer in black shell jacket, handheld telephoto, cold blue-grey grade, film grain."}
+];
+const list=document.getElementById('list'),q=document.getElementById('q');
+const hay=p=>(p.title+' '+p.cat+' '+p.author+' '+p.prompt).toLowerCase();
+function render(){
+ const keys=q.value.trim().toLowerCase().split(/\s+/).filter(Boolean);
+ const hits=window.PROMPTS_DATA.filter(p=>keys.every(k=>hay(p).includes(k)));
+ list.innerHTML=hits.length?hits.map(p=>
+  `<div class="card"><button onclick="navigator.clipboard.writeText(this.dataset.p)" data-p="${p.prompt.replace(/"/g,'&quot;')}">复制</button>
+   <b>${p.title}</b> <span class="tag">${p.cat}</span><p>${p.prompt}</p><small>${p.author}</small></div>`).join('')
+  :'<p>没有结果，换个关键词试试。</p>';
+}
+['input','search','keyup','compositionend','change'].forEach(e=>q.addEventListener(e,render));
+render();
+</script></body></html>

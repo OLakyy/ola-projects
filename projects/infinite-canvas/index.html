@@ -1,0 +1,47 @@
+<!DOCTYPE html>
+<html lang="zh-CN"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,user-scalable=no">
+<title>无限画布 Infinite Canvas</title>
+<style>html,body{margin:0;height:100%;overflow:hidden;font-family:-apple-system,sans-serif}
+#bar{position:fixed;top:10px;left:10px;z-index:2;display:flex;gap:6px}
+button{border:0;border-radius:10px;padding:8px 12px;background:#222;color:#fff;font-size:15px}
+canvas{display:block;touch-action:none;background:#fafafa}</style></head><body>
+<div id="bar"><button id="pen">✏️ 画笔</button><button id="note">🗒 便签</button>
+<button id="undo">↩ 撤销</button><button id="save">⬇ PNG</button></div>
+<canvas id="c"></canvas>
+<script>
+const cv=document.getElementById('c'),ctx=cv.getContext('2d');
+let view={x:0,y:0,k:1},strokes=[],notes=[],cur=null,mode='pen',pan=null;
+function resize(){cv.width=innerWidth;cv.height=innerHeight;draw()}
+addEventListener('resize',resize);
+const toWorld=(x,y)=>({x:(x-view.x)/view.k,y:(y-view.y)/view.k});
+function draw(){ctx.setTransform(1,0,0,1,0,0);ctx.clearRect(0,0,cv.width,cv.height);
+ctx.setTransform(view.k,0,0,view.k,view.x,view.y);
+ctx.strokeStyle='#e5e5e5';ctx.lineWidth=1/view.k;
+const step=40,x0=-view.x/view.k,y0=-view.y/view.k;
+for(let x=x0-x0%step;x<x0+cv.width/view.k;x+=step){ctx.beginPath();ctx.moveTo(x,y0);ctx.lineTo(x,y0+cv.height/view.k);ctx.stroke()}
+for(let y=y0-y0%step;y<y0+cv.height/view.k;y+=step){ctx.beginPath();ctx.moveTo(x0,y);ctx.lineTo(x0+cv.width/view.k,y);ctx.stroke()}
+ctx.strokeStyle='#222';ctx.lineWidth=3/view.k;ctx.lineCap='round';
+for(const s of [...strokes,...(cur?[cur]:[])]){ctx.beginPath();
+s.forEach((p,i)=>i?ctx.lineTo(p.x,p.y):ctx.moveTo(p.x,p.y));ctx.stroke()}
+ctx.font=`${18/view.k}px sans-serif`;
+for(const n of notes){ctx.fillStyle='#ffe58a';
+ctx.fillRect(n.x,n.y,160/view.k,90/view.k);ctx.fillStyle='#222';
+ctx.fillText(n.text,n.x+10/view.k,n.y+32/view.k)}}
+cv.onpointerdown=e=>{const p=toWorld(e.clientX,e.clientY);
+if(mode==='note'){const t=prompt('便签内容');if(t)notes.push({x:p.x,y:p.y,text:t});draw();return}
+if(e.shiftKey||e.button===1){pan={x:e.clientX-view.x,y:e.clientY-view.y};return}
+cur=[p]};
+cv.onpointermove=e=>{if(pan){view.x=e.clientX-pan.x;view.y=e.clientY-pan.y;draw()}
+else if(cur){cur.push(toWorld(e.clientX,e.clientY));draw()}};
+cv.onpointerup=()=>{if(cur&&cur.length>1)strokes.push(cur);cur=null;pan=null;draw()};
+cv.onwheel=e=>{e.preventDefault();const f=e.deltaY<0?1.1:0.9;
+view.x=e.clientX-(e.clientX-view.x)*f;view.y=e.clientY-(e.clientY-view.y)*f;
+view.k*=f;draw()},{passive:false};
+document.getElementById('pen').onclick=()=>mode='pen';
+document.getElementById('note').onclick=()=>mode='note';
+document.getElementById('undo').onclick=()=>{strokes.pop()||notes.pop();draw()};
+document.getElementById('save').onclick=()=>{const a=document.createElement('a');
+a.download='canvas.png';a.href=cv.toDataURL();a.click()};
+resize();
+</script></body></html>
